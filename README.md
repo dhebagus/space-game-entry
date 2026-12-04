@@ -22,6 +22,9 @@ drifting crew pods, anomalies and the Far Beacon at the map's edge.
 
 ## Controls
 
+The title screen teaches the game before you fly (controls, economy, goal), and
+mission 1 coaches the first survey step by step. In short:
+
 - **WASD / arrows** thrust · **mouse click** sets a waypoint the ship steers to
 - **E** scan · **Q** sell cargo (docked) · **F** refuel · **R** repair · **1–4** buy upgrades
 - **P / Esc** pause · **Space** start / continue · **M** mute

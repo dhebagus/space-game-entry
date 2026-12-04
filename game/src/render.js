@@ -324,6 +324,19 @@ export function createRenderer(canvas) {
       text('▸ All missions done — free exploration. Dock at HAVENPORT to trade.', 16, 86, 14, PALETTE.good, 'left');
     }
 
+    // First-mission coach marks: a new player is told what to do, where, and with which
+    // key, until the first survey lands. Only mission 1, only while playing.
+    if (screen === SCREEN_PLAY && state.missionIndex === 0) {
+      const veyra = PLACES.planets[0];
+      const dist = Math.hypot(veyra.x - ship.x, veyra.y - ship.y);
+      const hint = dist > 380
+        ? 'HINT ▸ Fly to VEYRA — hold WASD to thrust, or click to set a waypoint.'
+        : 'HINT ▸ You are in scan range — press E to scan VEYRA.';
+      context.fillStyle = 'rgba(46,32,4,0.88)';
+      context.fillRect(0, 98, 560, 30);
+      text(hint, 16, 118, 14, PALETTE.gold, 'left');
+    }
+
     // Discovery log, bottom-left: always visible.
     const logLines = state.log.slice(0, 6);
     const logHeight = 26 + logLines.length * 19;
@@ -403,11 +416,15 @@ export function createRenderer(canvas) {
     if (screen === SCREEN_TITLE) {
       drawHud(state, screen, waypoint);
       drawPanel('KESTREL REACH', [
-        'A survey ship, a star cluster, ten missions.',
-        'Thrust with WASD / arrows — drift is real, fuel is not free.',
-        'Scan with E · mine ore by drifting into rocks slowly · dock at HAVENPORT.',
+        'HOW TO PLAY — a survey ship, a star cluster, ten missions.',
+        'FLY: WASD / arrows thrust · click the map to set a waypoint.',
+        'SCAN: press E near a planet or anomaly to survey it.',
+        'MINE: drift slowly into glowing rocks to chip off HELION ORE.',
+        'DOCK at HAVENPORT: Q sell · F refuel · R repair · 1–4 upgrades.',
+        'ECONOMY: fuel costs credits — sell ore & survey data to earn.',
+        'GOAL: finish 10 missions, then explore freely. Reach the Far Beacon.',
         `Best campaign: ${best} pts`,
-      ], 'Press Space or click to launch', PALETTE.gold);
+      ], 'Press Space or click to launch · P pause · M mute', PALETTE.gold);
       return;
     }
     drawHud(state, screen, waypoint);
