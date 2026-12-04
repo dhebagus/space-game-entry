@@ -97,6 +97,14 @@ function pilot() {
     return { thrust: seek(a, 200), scan: d < 360 };
   }
   if (m.kind === 'survey' && m.target === 'FAR BEACON') {
+    // Triangulate first: scan anomalies until the beacon is revealed, then fly to it.
+    if (!state.beaconRevealed) {
+      const a = nearestAnomaly();
+      if (a) {
+        const d = Math.hypot(a.x - ship.x, a.y - ship.y);
+        return { thrust: seek(a, 200), scan: d < 360 };
+      }
+    }
     const b = PLACES.beacon;
     const d = Math.hypot(b.x - ship.x, b.y - ship.y);
     return { thrust: seek(b, 240), scan: d < 380 };

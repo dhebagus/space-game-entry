@@ -124,21 +124,25 @@ export function createRenderer(canvas) {
       }
       drawPlaceCircle(planet.x, planet.y, planet.radius, planet.color, planet.name, planet.surveyed ? 'SURVEYED ✓' : 'unsurveyed', cam);
     }
-    const beacon = PLACES.beacon;
-    context.save();
-    context.translate(beacon.x, beacon.y);
-    context.rotate(state.elapsed * 0.8);
-    context.strokeStyle = PALETTE.gold;
-    context.lineWidth = 2;
-    for (let i = 0; i < 4; i += 1) {
-      context.rotate(Math.PI / 2);
-      context.beginPath();
-      context.moveTo(0, -beacon.radius - 8);
-      context.lineTo(0, -beacon.radius - 2);
-      context.stroke();
+    // The FAR BEACON stays dark and uncharted until triangulated: hidden from the
+    // world view (and the minimap) until enough anomaly signals reveal it.
+    if (state.beaconRevealed) {
+      const beacon = PLACES.beacon;
+      context.save();
+      context.translate(beacon.x, beacon.y);
+      context.rotate(state.elapsed * 0.8);
+      context.strokeStyle = PALETTE.gold;
+      context.lineWidth = 2;
+      for (let i = 0; i < 4; i += 1) {
+        context.rotate(Math.PI / 2);
+        context.beginPath();
+        context.moveTo(0, -beacon.radius - 8);
+        context.lineTo(0, -beacon.radius - 2);
+        context.stroke();
+      }
+      context.restore();
+      drawPlaceCircle(beacon.x, beacon.y, beacon.radius, '#3a2f10', beacon.name, beacon.surveyed ? 'SURVEYED ✓' : 'unsurveyed', cam);
     }
-    context.restore();
-    drawPlaceCircle(beacon.x, beacon.y, beacon.radius, '#3a2f10', beacon.name, beacon.surveyed ? 'SURVEYED ✓' : 'unsurveyed', cam);
     const station = PLACES.station;
     context.save();
     context.translate(station.x, station.y);
@@ -337,6 +341,14 @@ export function createRenderer(canvas) {
       text(hint, 16, 118, 14, PALETTE.gold, 'left');
     }
 
+    // Triangulation progress: while the beacon stays hidden, the player is told how
+    // many anomaly signals are banked. Only mission 10, only while playing.
+    if (screen === SCREEN_PLAY && state.missionIndex === 9 && !state.beaconRevealed) {
+      context.fillStyle = 'rgba(46,32,4,0.88)';
+      context.fillRect(0, 98, 560, 30);
+      text(`SIGNAL ▸ ${state.beaconSignals}/3 anomalies scanned — the FAR BEACON stays hidden until triangulated.`, 16, 118, 14, PALETTE.gold, 'left');
+    }
+
     // Discovery log, bottom-left: always visible.
     const logLines = state.log.slice(0, 6);
     const logHeight = 26 + logLines.length * 19;
@@ -374,7 +386,28 @@ export function createRenderer(canvas) {
     };
     for (const planet of PLACES.planets) dot(planet.x, planet.y, planet.color, 6);
     dot(PLACES.station.x, PLACES.station.y, PALETTE.station, 7);
-    dot(PLACES.beacon.x, PLACES.beacon.y, PALETTE.gold, 5);
+    if (state.beaconRevealed) {
+      dot(PLACES.beacon.x, PLACES.beacon.y, PALETTE.gold, 5);
+    } else {
+      // Triangulation bearings: every scanned anomaly points a dashed line toward
+      // the hidden beacon, so the map itself shows the hunt converging.
+      context.strokeStyle = 'rgba(242,201,76,0.6)';
+      context.setLineDash([4, 4]);
+      context.lineWidth = 1;
+      for (const anomaly of state.anomalies) {
+        if (!anomaly.scanned) continue;
+        const ax = MINIMAP.x + anomaly.x * scaleX;
+        const ay = MINIMAP.y + anomaly.y * scaleY;
+        const dx = PLACES.beacon.x - anomaly.x;
+        const dy = PLACES.beacon.y - anomaly.y;
+        const len = Math.hypot(dx, dy) || 1;
+        context.beginPath();
+        context.moveTo(ax, ay);
+        context.lineTo(ax + (dx / len) * 34, ay + (dy / len) * 34);
+        context.stroke();
+      }
+      context.setLineDash([]);
+    }
     for (const anomaly of state.anomalies) if (anomaly.active && !anomaly.scanned) dot(anomaly.x, anomaly.y, PALETTE.anomaly, 4);
     for (const pod of state.pods) if (pod.active) dot(pod.x, pod.y, PALETTE.pod, 4);
     for (const rock of state.rocks) if (rock.active && rock.ore) dot(rock.x, rock.y, PALETTE.ore, 2);
@@ -422,7 +455,7 @@ export function createRenderer(canvas) {
         'MINE: drift slowly into glowing rocks to chip off HELION ORE.',
         'DOCK at HAVENPORT: Q sell · F refuel · R repair · 1–4 upgrades.',
         'ECONOMY: fuel costs credits — sell ore & survey data to earn.',
-        'GOAL: finish 10 missions, then explore freely. Reach the Far Beacon.',
+        'GOAL: finish 10 missions — scan 3 anomalies to reveal the Far Beacon.',
         `Best campaign: ${best} pts`,
       ], 'Press Space or click to launch · P pause · M mute', PALETTE.gold);
       return;

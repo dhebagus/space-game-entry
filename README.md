@@ -12,6 +12,9 @@ drifting crew pods, anomalies and the Far Beacon at the map's edge.
 
 - **10 numbered missions** — survey planets, mine Helion ore, rescue crew pods, scan
   anomalies, deliver cargo, reach the Far Beacon — plus free exploration afterwards.
+- **Triangulated endgame** — the FAR BEACON is dark and uncharted: every anomaly scan
+  logs a compass bearing toward it, and after 3 signals the beacon is charted on the
+  map (dashed bearing lines on the minimap converge on it). No waypoint is given.
 - **Real economy** — fuel is a decision (thrust burns it, refuel costs credits), ore and
   survey data sell at Havenport, hull repairs cost credits, and four upgrades (engine,
   tank, scanner, cargo) change how the ship flies.

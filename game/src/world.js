@@ -4,7 +4,7 @@
 // caller can react (and play sounds) without the world knowing about screens or sound.
 
 import {
-  BELT, ECONOMY, MISSIONS, PLACES, SCAN, SHIP, UPGRADES, WORLD,
+  BEACON_SIGNALS, BELT, ECONOMY, MISSIONS, PLACES, SCAN, SHIP, UPGRADES, WORLD,
 } from './config.js';
 
 export const EVENT_PICKUP = 1;
@@ -70,6 +70,8 @@ export function createWorld(random) {
     anomalies: [],
     fuelCells: [],
     stars: [],
+    beaconSignals: 0,
+    beaconRevealed: false,
   };
 
   function log(message) {
@@ -170,6 +172,8 @@ export function createWorld(random) {
     state.campaignDone = false;
     state.lastMission = null;
     state.lowFuelWarned = false;
+    state.beaconSignals = 0;
+    state.beaconRevealed = false;
     for (const planet of PLACES.planets) planet.surveyed = false;
     PLACES.beacon.surveyed = false;
     buildField();
@@ -223,6 +227,30 @@ export function createWorld(random) {
     return EVENT_OVER;
   }
 
+  /** One of eight compass points from `from` toward `to` (map y grows downward). */
+  function compassBearing(fromX, fromY, toX, toY) {
+    const points = ['east', 'south-east', 'south', 'south-west', 'west', 'north-west', 'north', 'north-east'];
+    const angle = Math.atan2(toY - fromY, toX - fromX);
+    const index = ((Math.round(angle / (Math.PI / 4)) % 8) + 8) % 8;
+    return points[index];
+  }
+
+  /**
+   * Triangulation: every anomaly scan logs one bearing toward the hidden FAR BEACON.
+   * At BEACON_SIGNALS bearings the beacon is charted on the map and can be scanned.
+   */
+  function registerBeaconSignal(anomaly) {
+    if (state.beaconRevealed) return;
+    state.beaconSignals += 1;
+    const bearing = compassBearing(anomaly.x, anomaly.y, PLACES.beacon.x, PLACES.beacon.y);
+    log(`Signal ${state.beaconSignals}/${BEACON_SIGNALS} — the FAR BEACON lies ${bearing} of this anomaly.`);
+    if (state.beaconSignals >= BEACON_SIGNALS) {
+      state.beaconRevealed = true;
+      state.score += 30;
+      log('TRIANGULATED — the FAR BEACON is charted. Follow the gold marker.');
+    }
+  }
+
   /** A scan pulse: reveals and counts what is inside range right now. */
   function scan() {
     if (state.scanCooldown > 0 || state.fuel < SCAN.fuelCost) return 0;
@@ -246,13 +274,17 @@ export function createWorld(random) {
     }
     const beacon = PLACES.beacon;
     if (!beacon.surveyed && distance(ship.x, ship.y, beacon.x, beacon.y) < range + beacon.radius) {
-      beacon.surveyed = true;
-      state.scanned += 1;
-      found += 1;
-      log('Surveyed the FAR BEACON — the edge of the Reach.');
-      state.score += 50;
-      events |= EVENT_SURVEY;
-      if (missionCounts('survey', 'FAR BEACON')) events |= advanceMission(1, 'Surveyed FAR BEACON');
+      if (!state.beaconRevealed) {
+        log('Something hums in the dark here — scan anomalies to triangulate the FAR BEACON first.');
+      } else {
+        beacon.surveyed = true;
+        state.scanned += 1;
+        found += 1;
+        log('Surveyed the FAR BEACON — the edge of the Reach.');
+        state.score += 50;
+        events |= EVENT_SURVEY;
+        if (missionCounts('survey', 'FAR BEACON')) events |= advanceMission(1, 'Surveyed FAR BEACON');
+      }
     }
     for (const anomaly of state.anomalies) {
       if (anomaly.active && !anomaly.scanned && distance(ship.x, ship.y, anomaly.x, anomaly.y) < range + anomaly.radius) {
@@ -269,6 +301,7 @@ export function createWorld(random) {
         events |= EVENT_SURVEY;
         if (missionCounts('survey', 'WHISPER') && anomaly.x === PLACES.anomaly.x) events |= advanceMission(1, 'Scanned WHISPER');
         if (missionCounts('scan', 'ANOMALY')) events |= advanceMission(1, 'Anomaly scanned');
+        registerBeaconSignal(anomaly);
       }
     }
     if (found === 0) log('Scan pulse — nothing new in range.');

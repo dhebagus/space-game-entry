@@ -83,6 +83,19 @@ function playPilot(state, world) {
     const d = Math.hypot(anomaly.x - ship.x, anomaly.y - ship.y);
     return { thrust: seekThrust(state, anomaly, 200), scan: d < 360 };
   }
+  if (mission.kind === 'survey' && mission.target === 'FAR BEACON') {
+    // Triangulate first: scan anomalies until the beacon is revealed, then fly to it.
+    if (!state.beaconRevealed) {
+      const anomaly = nearestAnomaly(state);
+      if (anomaly) {
+        const d = Math.hypot(anomaly.x - ship.x, anomaly.y - ship.y);
+        return { thrust: seekThrust(state, anomaly, 200), scan: d < 360 };
+      }
+    }
+    const beacon = PLACES.beacon;
+    const d = Math.hypot(beacon.x - ship.x, beacon.y - ship.y);
+    return { thrust: seekThrust(state, beacon, 240), scan: d < 380 };
+  }
   const anomaly = nearestAnomaly(state);
   if (anomaly) {
     const d = Math.hypot(anomaly.x - ship.x, anomaly.y - ship.y);

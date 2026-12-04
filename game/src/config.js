@@ -29,6 +29,13 @@ export const SCAN = {
   cooldown: 1.2,
 };
 
+/**
+ * The twist: the FAR BEACON is dark and uncharted until the ship triangulates it.
+ * Each anomaly scan logs one bearing toward it; at this many signals the beacon is
+ * revealed on the map and can be flown to and scanned.
+ */
+export const BEACON_SIGNALS = 3;
+
 export const ECONOMY = {
   orePrice: 12,
   dataPrice: 15,
@@ -60,7 +67,7 @@ export const MISSIONS = [
   { id: 7, title: 'Deep Data', brief: 'Scan 3 ANOMALIES anywhere in the Reach.', kind: 'scan', target: 'ANOMALY', count: 3 },
   { id: 8, title: 'Second Watch', brief: 'Rescue 2 more CREW PODS.', kind: 'rescue', target: 'CREW POD', count: 2 },
   { id: 9, title: 'Full Hold', brief: 'Mine 6 HELION ORE and deliver them to HAVENPORT.', kind: 'deliver', target: 'HELION ORE', count: 6 },
-  { id: 10, title: 'Far Beacon', brief: 'Reach the FAR BEACON at the edge of the Reach and scan it.', kind: 'survey', target: 'FAR BEACON', count: 1 },
+  { id: 10, title: 'Far Beacon', brief: 'Scan 3 ANOMALIES to reveal the FAR BEACON, then scan it.', kind: 'survey', target: 'FAR BEACON', count: 1 },
 ];
 
 /** Fixed places on the map, placed by hand so every run has the same geography. */
